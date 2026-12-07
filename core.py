@@ -88,4 +88,10 @@ class Store:
         return pid
     def backup(self,dest):
         if Path(dest).resolve()==self.path.resolve(): raise ValueError('Choose another file')
-        with sqlite3.connect(dest) as db: self.db.backup(db); assert db.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
+        db = sqlite3.connect(dest)
+        try:
+            self.db.backup(db)
+            if db.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+                raise RuntimeError('Backup integrity check failed')
+        finally:
+            db.close()
